@@ -1,0 +1,11 @@
+preset: empires-area
+mode: bar-race
+theme: vox-editorial
+aspect: "16:9"
+top_n: 8
+fps: 30
+duration: 12
+font_scale: 1.0
+grain: 0.12
+export_srt: true
+output: renders/empires-bar-race.mp4

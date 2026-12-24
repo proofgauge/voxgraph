@@ -1,0 +1,179 @@
+title: Great-Power Fleet Strength
+subtitle: Major combatant warships of leading navies, 1880–1945
+unit: ships
+value_format: "{:.0f}"
+year_min: 1880
+year_max: 1945
+hold_last: false
+pictogram_unit: 2
+pictogram_glyph: ship
+source: Documentary reconstruction from widely cited naval orders of battle
+notes: >
+  Counts are rounded teaching estimates of major combatants (battleships,
+  battlecruisers, carriers, cruisers, and comparable capital units). They are
+  not a complete hull census.
+eras:
+  - start: 1880
+    label: Ironclad afterglow
+  - start: 1906
+    label: Dreadnought revolution
+  - start: 1914
+    label: First World War
+  - start: 1922
+    label: Treaty limits
+  - start: 1936
+    label: Rearmament
+  - start: 1939
+    label: Second World War
+  - start: 1943
+    label: Carrier war and attrition
+milestones:
+  - year: 1906
+    label: HMS Dreadnought resets the capital-ship race
+    series_id: royal-navy
+  - year: 1916
+    label: Jutland tests the battle fleets
+    series_id: royal-navy
+  - year: 1922
+    label: Washington Treaty caps the battle line
+  - year: 1941
+    label: Pacific carrier war opens
+    series_id: us-navy
+  - year: 1944
+    label: US Navy reaches wartime peak
+    series_id: us-navy
+series:
+  - id: royal-navy
+    name: Royal Navy
+    color: "#9B2335"
+    values:
+      1880: 48
+      1890: 52
+      1900: 58
+      1906: 62
+      1914: 78
+      1916: 82
+      1918: 80
+      1922: 62
+      1930: 54
+      1936: 58
+      1939: 64
+      1941: 60
+      1943: 58
+      1945: 56
+  - id: french-navy
+    name: Marine Nationale
+    color: "#2C4C7C"
+    values:
+      1880: 32
+      1890: 36
+      1900: 34
+      1914: 38
+      1918: 30
+      1922: 24
+      1930: 28
+      1939: 32
+      1940: 28
+      1942: 12
+      1945: 10
+  - id: russian-navy
+    name: Imperial Russian Navy
+    color: "#3D5A80"
+    values:
+      1880: 18
+      1890: 22
+      1900: 28
+      1905: 12
+      1914: 20
+      1917: 16
+      1918: 0
+  - id: soviet-navy
+    name: Soviet Navy
+    color: "#8B1E3F"
+    values:
+      1922: 8
+      1930: 12
+      1936: 16
+      1939: 20
+      1941: 22
+      1945: 24
+  - id: german-navy
+    name: German Navy
+    color: "#3A3A3A"
+    values:
+      1880: 16
+      1890: 20
+      1900: 28
+      1906: 36
+      1914: 52
+      1916: 50
+      1918: 42
+      1919: 8
+      1930: 10
+      1936: 18
+      1939: 24
+      1941: 22
+      1943: 16
+      1945: 6
+  - id: italian-navy
+    name: Regia Marina
+    color: "#2F6B4F"
+    values:
+      1880: 14
+      1890: 18
+      1900: 20
+      1914: 24
+      1918: 22
+      1922: 18
+      1930: 22
+      1936: 28
+      1940: 32
+      1943: 18
+      1945: 8
+  - id: us-navy
+    name: United States Navy
+    color: "#3A5F8A"
+    values:
+      1880: 12
+      1890: 16
+      1898: 22
+      1906: 28
+      1914: 36
+      1918: 48
+      1922: 44
+      1930: 40
+      1936: 46
+      1939: 52
+      1941: 70
+      1943: 120
+      1944: 168
+      1945: 176
+  - id: ijn
+    name: Imperial Japanese Navy
+    color: "#B23A48"
+    values:
+      1880: 6
+      1890: 10
+      1900: 18
+      1905: 24
+      1914: 28
+      1918: 32
+      1922: 30
+      1930: 34
+      1936: 40
+      1939: 48
+      1941: 56
+      1942: 52
+      1943: 40
+      1944: 24
+      1945: 10
+  - id: austro-hungarian
+    name: Austro-Hungarian Navy
+    color: "#8C6A32"
+    values:
+      1880: 10
+      1890: 12
+      1900: 14
+      1914: 16
+      1918: 12
+      1919: 0

@@ -1,0 +1,97 @@
+# voxgraph
+
+![voxgraph proof sheet](docs/proof-sheet.png)
+
+![voxgraph bar-race demo](docs/demo.gif)
+
+Studio-grade historical data and documentary infographic video engine. `voxgraph` turns CSV, YAML, JSON, or built-in historical presets into bar-chart races, animated timeline curves, and pictogram unit comparisons — then exports H.264 MP4, GIF, PNG frames, SRT captions, and an interactive HTML scrubber.
+
+CPU-only. Python 3.11+. FFmpeg on `PATH` for MP4 and GIF.
+
+## Install
+
+```bash
+pip install .
+```
+
+System packages: Python 3.11+, FFmpeg with `libx264`, and a serif/sans family such as Noto or Liberation.
+
+## Quick start
+
+```bash
+voxgraph --preset empires-area --mode bar-race --theme vox-editorial --aspect 16:9 --output empires.mp4
+voxgraph --preset world-cities --mode line-race --theme dark-doc --export-srt --output cities.mp4
+voxgraph --preset fleet-strength --mode pictogram --theme newspaper-print --output fleet.png --year 1944
+voxgraph preview-html --preset empires-area --mode bar-race --output empires.html
+voxgraph studio --host 127.0.0.1 --port 8773 --no-open
+```
+
+## Presets
+
+| ID | Subject | Span |
+| --- | --- | --- |
+| `empires-area` | Historical empire land area | 1–1991 |
+| `world-cities` | Largest cities | 1500–2025 |
+| `fleet-strength` | Great-power naval comparison | 1880–1945 |
+
+Figures are rounded documentary reconstructions for teaching and motion graphics, not a scholarly census.
+
+Custom data: `--data series.csv`, `--data series.yaml`, or `--data series.json`. CSV may be long (`year,entity,value`) or wide (`year,Series A,Series B`).
+
+## Modes
+
+- `bar-race` — interpolated ranking bars, overtake easing, leader delta badge, era annotation
+- `line-race` — animated historical curves with milestone callouts
+- `pictogram` — iconic unit-grid scale comparison
+
+## Themes
+
+`vox-editorial` · `parchment-atlas` · `newspaper-print` · `dark-doc`
+
+## CLI
+
+```text
+voxgraph [--preset ID] [--data PATH] [--mode MODE] [--theme THEME]
+         [--aspect 16:9|9:16] [--top-n N] [--fps N] [--duration SEC]
+         [--font-scale F] [--grain 0-1] [--audio PATH] [--export-srt]
+         [--output PATH] [--frames-dir DIR] [--config FILE]
+voxgraph preview-html [same render flags] --output preview.html
+voxgraph studio [--host 127.0.0.1] [--port 8773] [--no-open]
+voxgraph presets
+voxgraph themes
+```
+
+`--output` chooses the container: `.mp4` (H.264, `yuv420p`), `.gif` (FFmpeg palettegen/paletteuse), or `.png` still. `--frames-dir` writes the PNG sequence. `--config` loads YAML/JSON defaults; CLI flags override the file.
+
+Example config: [`examples/config.yaml`](examples/config.yaml).
+
+## Studio
+
+`voxgraph studio` serves a dark-mode single-page desk from the Python standard library (`ThreadingHTTPServer`). Defaults: `127.0.0.1:8773`.
+
+- `GET /` — preset, mode, theme, year scrubber, top-n, font-scale, grain
+- `POST /api/preview` — PNG frame for the current controls
+- Copy CLI Command — reproduces the current desk as a `voxgraph` invocation
+
+## Library
+
+```python
+from voxgraph import load_preset, render_still
+from voxgraph.options import RenderOptions
+
+image = render_still(RenderOptions(preset="empires-area", mode="bar-race"), year=1920)
+image.save("1920.png")
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check src tests scripts
+pytest
+python scripts/build_visuals.py
+```
+
+## License
+
+MIT © proofgauge

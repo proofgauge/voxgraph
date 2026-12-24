@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>voxgraph studio</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0d10'/><rect x='2' y='9' width='3' height='5' fill='%23d6a84a'/><rect x='6.5' y='5' width='3' height='9' fill='%23d6a84a'/><rect x='11' y='2' width='3' height='12' fill='%23d6a84a'/></svg>" />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --panel: #14181e;
+      --line: #2a313b;
+      --ink: #ece6da;
+      --muted: #9a9386;
+      --gold: #d6a84a;
+      --gold-ink: #16120c;
+      --danger: #c45c40;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: "Iowan Old Style", Palatino, "Palatino Linotype", serif;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 22px; border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.16em; font-weight: 600; }
+    header span { color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; }
+    .shell {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: calc(100vh - 58px);
+    }
+    aside {
+      border-right: 1px solid var(--line);
+      padding: 18px;
+      background: var(--panel);
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    input[type=range] {
+      accent-color: var(--gold);
+      height: 18px;
+    }
+    label {
+      display: grid; gap: 6px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+    }
+    select, input[type=range] { width: 100%; }
+    select {
+      background: #0f1318; color: var(--ink); border: 1px solid var(--line);
+      padding: 8px 10px; font-size: 14px;
+    }
+    .row { display: flex; justify-content: space-between; width: 100%; }
+    .row span:last-child { color: var(--ink); letter-spacing: 0; text-transform: none; font-size: 13px; }
+    button {
+      border: 0; cursor: pointer; font-weight: 700; letter-spacing: 0.06em;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .primary { background: var(--gold); color: var(--gold-ink); padding: 10px 12px; }
+    .ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 10px 12px; }
+    main { padding: 18px; display: grid; gap: 14px; align-content: start; }
+    .stage {
+      background: #08090c; border: 1px solid var(--line); min-height: 360px;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .stage img { max-width: 100%; height: auto; display: block; }
+    .status { color: var(--muted); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; min-height: 1.2em; }
+    .cli {
+      background: #0f1318; border: 1px solid var(--line); padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      white-space: pre-wrap; color: #e7d7b0;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VOXGRAPH STUDIO</h1>
+    <span id="version">local documentary desk</span>
+  </header>
+  <div class="shell">
+    <aside>
+      <label>Preset
+        <select id="preset"></select>
+      </label>
+      <label>Mode
+        <select id="mode"></select>
+      </label>
+      <label>Theme
+        <select id="theme"></select>
+      </label>
+      <label>Aspect
+        <select id="aspect">
+          <option value="16:9">16:9</option>
+          <option value="9:16">9:16</option>
+        </select>
+      </label>
+      <label>
+        <span class="row"><span>Year</span><span id="yearValue">—</span></span>
+        <input id="year" type="range" min="0" max="1000" value="1000" />
+      </label>
+      <label>
+        <span class="row"><span>Top N</span><span id="topValue">8</span></span>
+        <input id="topn" type="range" min="3" max="12" value="8" />
+      </label>
+      <label>
+        <span class="row"><span>Font scale</span><span id="fontValue">1.00</span></span>
+        <input id="font" type="range" min="70" max="140" value="100" />
+      </label>
+      <label>
+        <span class="row"><span>Grain</span><span id="grainValue">0.12</span></span>
+        <input id="grain" type="range" min="0" max="40" value="12" />
+      </label>
+      <button class="primary" id="refresh" type="button">Refresh preview</button>
+    </aside>
+    <main>
+      <div class="stage"><img id="preview" alt="Preview frame" /></div>
+      <div class="status" id="status">Loading studio…</div>
+      <div class="cli" id="cli">voxgraph --preset empires-area</div>
+      <div class="actions">
+        <button class="ghost" id="copy" type="button">Copy CLI Command</button>
+      </div>
+    </main>
+  </div>
+  <script>
+    const state = {
+      meta: null,
+      spans: {},
+    };
+    const $ = (id) => document.getElementById(id);
+
+    function fillSelect(el, values, labels) {
+      el.innerHTML = "";
+      values.forEach((value, i) => {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = labels ? labels[i] : value;
+        el.appendChild(opt);
+      });
+    }
+
+    function currentYear() {
+      const preset = $("preset").value;
+      const span = state.spans[preset] || { min: 0, max: 1 };
+      const t = Number($("year").value) / 1000;
+      return span.min + (span.max - span.min) * t;
+    }
+
+    function payload() {
+      return {
+        preset: $("preset").value,
+        mode: $("mode").value,
+        theme: $("theme").value,
+        aspect: $("aspect").value,
+        top_n: Number($("topn").value),
+        font_scale: Number($("font").value) / 100,
+        grain: Number($("grain").value) / 100,
+        year: currentYear(),
+        fps: 30,
+        duration: 12,
+        output: "voxgraph.mp4",
+      };
+    }
+
+    function cliFromState() {
+      const p = payload();
+      return [
+        "voxgraph",
+        "--preset", p.preset,
+        "--mode", p.mode,
+        "--theme", p.theme,
+        "--aspect", p.aspect,
+        "--top-n", String(p.top_n),
+        "--fps", "30",
+        "--duration", "12",
+        "--font-scale", p.font_scale.toFixed(2),
+        "--grain", p.grain.toFixed(2),
+        "--output", "voxgraph.mp4",
+      ].join(" ");
+    }
+
+    function syncLabels() {
+      $("yearValue").textContent = String(Math.round(currentYear()));
+      $("topValue").textContent = $("topn").value;
+      $("fontValue").textContent = (Number($("font").value) / 100).toFixed(2);
+      $("grainValue").textContent = (Number($("grain").value) / 100).toFixed(2);
+      $("cli").textContent = cliFromState();
+    }
+
+    let timer = 0;
+    function schedulePreview() {
+      syncLabels();
+      clearTimeout(timer);
+      timer = setTimeout(refreshPreview, 80);
+    }
+
+    async function refreshPreview() {
+      $("status").textContent = "Rendering preview…";
+      try {
+        const res = await fetch("/api/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload()),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ error: res.statusText }));
+          throw new Error(err.error || "preview failed");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const img = $("preview");
+        if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+        img.dataset.url = url;
+        img.src = url;
+        $("status").textContent = "Preview ready";
+      } catch (err) {
+        $("status").textContent = String(err.message || err);
+      }
+    }
+
+    async function boot() {
+      const res = await fetch("/api/meta");
+      const meta = await res.json();
+      state.meta = meta;
+      $("version").textContent = "v" + meta.version + " · local documentary desk";
+      fillSelect($("preset"), meta.presets.map(p => p.id), meta.presets.map(p => p.title));
+      meta.presets.forEach(p => {
+        const [a, b] = p.years.split("–");
+        state.spans[p.id] = { min: Number(a), max: Number(b) };
+      });
+      fillSelect($("mode"), meta.modes);
+      fillSelect($("theme"), meta.themes);
+      ["preset", "mode", "theme", "aspect", "year", "topn", "font", "grain"].forEach(id => {
+        $(id).addEventListener("input", schedulePreview);
+        $(id).addEventListener("change", schedulePreview);
+      });
+      $("refresh").addEventListener("click", refreshPreview);
+      $("copy").addEventListener("click", async () => {
+        const text = cliFromState();
+        try {
+          await navigator.clipboard.writeText(text);
+          $("status").textContent = "CLI command copied";
+        } catch {
+          $("status").textContent = text;
+        }
+      });
+      syncLabels();
+      await refreshPreview();
+    }
+    boot();
+  </script>
+</body>
+</html>

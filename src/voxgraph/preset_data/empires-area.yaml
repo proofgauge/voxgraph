@@ -1,0 +1,246 @@
+title: Empire Land Area
+subtitle: Territorial extent of major land empires
+unit: M km²
+value_format: "{:.1f}"
+year_min: 1
+year_max: 1991
+hold_last: false
+pictogram_unit: 1.0
+pictogram_glyph: square
+source: Documentary reconstruction from widely cited historical extents
+notes: >
+  Figures are rounded teaching estimates compiled from commonly published
+  territorial maxima and intervening sketches. They are not a cadastral survey.
+eras:
+  - start: 1
+    label: Classical empires
+  - start: 600
+    label: Caliphates and steppe powers
+  - start: 1200
+    label: Mongol century
+  - start: 1450
+    label: Gunpowder and oceanic empires
+  - start: 1800
+    label: Industrial imperialism
+  - start: 1914
+    label: World wars and imperial retreat
+  - start: 1946
+    label: Decolonization
+milestones:
+  - year: 117
+    label: Rome at its Mediterranean maximum
+    series_id: roman
+  - year: 1279
+    label: Mongol world-empire near peak
+    series_id: mongol
+  - year: 1760
+    label: Qing approaches its high-water mark
+    series_id: qing
+  - year: 1920
+    label: British Empire at territorial zenith
+    series_id: british
+  - year: 1945
+    label: Wartime empires collapse
+series:
+  - id: roman
+    name: Roman Empire
+    color: "#8C2F2F"
+    values:
+      1: 4.4
+      117: 5.0
+      200: 5.0
+      300: 4.4
+      395: 3.5
+      476: 1.5
+      555: 1.2
+      700: 0.8
+      1000: 0.6
+      1200: 0.3
+      1453: 0.0
+  - id: han
+    name: Han Empire
+    color: "#B4532A"
+    values:
+      1: 6.0
+      100: 6.5
+      150: 6.0
+      220: 0.0
+  - id: umayyad
+    name: Umayyad Caliphate
+    color: "#2F6B4F"
+    values:
+      661: 2.5
+      700: 9.0
+      720: 11.1
+      750: 0.0
+  - id: abbasid
+    name: Abbasid Caliphate
+    color: "#3D6B4A"
+    values:
+      750: 11.1
+      800: 10.0
+      850: 6.5
+      900: 4.0
+      1000: 2.0
+      1258: 0.0
+  - id: mongol
+    name: Mongol Empire
+    color: "#3A4A7A"
+    values:
+      1206: 4.0
+      1227: 13.5
+      1259: 18.0
+      1279: 24.0
+      1294: 23.5
+      1309: 0.0
+  - id: yuan
+    name: Yuan Dynasty
+    color: "#4A5A8A"
+    values:
+      1271: 11.0
+      1294: 14.0
+      1330: 11.0
+      1368: 0.0
+  - id: ming
+    name: Ming Empire
+    color: "#A33B32"
+    values:
+      1368: 6.5
+      1450: 6.5
+      1500: 6.5
+      1600: 6.5
+      1644: 0.0
+  - id: ottoman
+    name: Ottoman Empire
+    color: "#1F6B5A"
+    values:
+      1350: 0.4
+      1453: 1.2
+      1520: 3.4
+      1566: 5.2
+      1600: 5.2
+      1683: 5.2
+      1750: 4.8
+      1800: 4.2
+      1850: 3.4
+      1900: 2.5
+      1914: 1.8
+      1922: 0.0
+  - id: spanish
+    name: Spanish Empire
+    color: "#C4A035"
+    values:
+      1500: 0.6
+      1550: 4.5
+      1600: 8.0
+      1700: 12.2
+      1780: 13.7
+      1810: 13.7
+      1825: 2.0
+      1898: 0.4
+      1975: 0.0
+  - id: portuguese
+    name: Portuguese Empire
+    color: "#2E7D4F"
+    values:
+      1500: 0.4
+      1550: 2.5
+      1600: 4.0
+      1700: 5.5
+      1800: 5.5
+      1822: 4.8
+      1900: 2.1
+      1975: 0.0
+  - id: qing
+    name: Qing Dynasty
+    color: "#C45C26"
+    values:
+      1644: 4.0
+      1680: 8.0
+      1700: 10.0
+      1760: 13.2
+      1790: 14.7
+      1820: 14.7
+      1850: 13.4
+      1900: 11.4
+      1912: 0.0
+  - id: russian
+    name: Russian Empire
+    color: "#3D5A80"
+    values:
+      1547: 3.0
+      1600: 5.5
+      1700: 10.0
+      1725: 15.5
+      1800: 16.5
+      1866: 22.8
+      1895: 22.8
+      1914: 21.8
+      1917: 0.0
+  - id: french
+    name: French Colonial Empire
+    color: "#2C4C7C"
+    values:
+      1600: 0.6
+      1680: 3.4
+      1750: 8.0
+      1763: 1.5
+      1815: 0.8
+      1850: 2.5
+      1880: 6.5
+      1920: 11.5
+      1938: 11.5
+      1945: 10.0
+      1962: 0.8
+      1980: 0.0
+  - id: british
+    name: British Empire
+    color: "#9B2335"
+    values:
+      1600: 0.3
+      1700: 1.5
+      1763: 4.5
+      1783: 3.2
+      1815: 8.5
+      1850: 14.2
+      1880: 22.5
+      1900: 31.4
+      1920: 35.5
+      1938: 34.0
+      1945: 31.0
+      1950: 12.0
+      1960: 4.5
+      1980: 1.2
+      1991: 1.1
+      1997: 0.0
+  - id: united-states
+    name: United States
+    color: "#3A5F8A"
+    values:
+      1783: 2.3
+      1803: 4.4
+      1850: 7.7
+      1867: 9.1
+      1900: 9.4
+      1920: 9.6
+      1950: 9.6
+      1991: 9.6
+  - id: japanese
+    name: Japanese Empire
+    color: "#B23A48"
+    values:
+      1870: 0.4
+      1895: 0.5
+      1910: 0.7
+      1938: 1.7
+      1942: 7.4
+      1945: 0.0
+  - id: soviet
+    name: Soviet Union
+    color: "#8B1E3F"
+    values:
+      1922: 21.7
+      1940: 22.4
+      1945: 22.4
+      1950: 22.4
+      1991: 22.4
