@@ -5,19 +5,18 @@ from __future__ import annotations
 import shutil
 import subprocess
 import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
 from PIL import Image
 
 from voxgraph._output import staged_output
+from voxgraph._sequence import ExportError, frame_paths, staged_frames, verify_receipt
 from voxgraph.data import Dataset
+from voxgraph.interpolate import frame_count
 from voxgraph.options import RenderOptions, load_options_dataset, output_kind
 from voxgraph.render import render_sequence, render_still
 from voxgraph.srt import write_srt
-
-
-class ExportError(RuntimeError):
-    """Raised when FFmpeg or filesystem export fails."""
 
 
 def ffmpeg_bin() -> str:
@@ -41,14 +40,19 @@ def write_frames(
     dataset: Dataset | None = None,
 ) -> list[Path]:
     out_dir = Path(frames_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
-    for index, _year, image in render_sequence(options, dataset=dataset):
-        path = out_dir / f"frame_{index:05d}.png"
-        with staged_output(path) as staged:
-            image.save(staged, format="PNG")
-        written.append(path)
-    return written
+    count = frame_count(options.duration, options.fps)
+    with staged_frames(out_dir, count) as files:
+        rendered = render_sequence(options, dataset=dataset)
+        dimensions = None
+        for number, (index, _year, image) in enumerate(rendered):
+            if index != number or number >= count:
+                raise ExportError(f"Unexpected frame index {index}")
+            if dimensions is None:
+                dimensions = image.size
+            if image.size != dimensions:
+                raise ExportError(f"Frame {index} changed size")
+            image.save(files[number], format="PNG")
+    return frame_paths(out_dir, count)
 
 
 def _sequence(directory: Path, fps: int) -> tuple[str, int]:
@@ -59,6 +63,7 @@ def _sequence(directory: Path, fps: int) -> tuple[str, int]:
     paths = list(directory.glob("frame_*.png"))
     if not paths:
         raise ExportError(f"No frames in {directory}")
+    verify_receipt(directory, frame_paths(directory, len(paths)))
     for index in range(len(paths)):
         path = directory / f"frame_{index:05d}.png"
         if not path.is_file():
@@ -74,7 +79,7 @@ def _sequence(directory: Path, fps: int) -> tuple[str, int]:
                 frame.verify()
         except (OSError, SyntaxError) as exc:
             raise ExportError(f"Invalid frame {path}") from exc
-    return str(directory / "frame_%05d.png"), len(paths)
+    return str(Path(str(directory).replace("%", "%%")) / "frame_%05d.png"), len(paths)
 
 
 def encode_mp4(
@@ -193,8 +198,11 @@ def export_render(options: RenderOptions) -> Path:
     dataset = load_options_dataset(options)
     output = Path(options.output)
     kind = output_kind(output)
-    if options.frames_dir:
-        write_frames(options, options.frames_dir, dataset=dataset)
+    if options.frames_dir and kind in ("still", "html"):
+        directory = Path(options.frames_dir)
+        if output.parent.resolve() == directory.resolve() and output.match("frame_*.png"):
+            raise ExportError("Choose a still output outside the numbered frame sequence.")
+        write_frames(options, directory, dataset=dataset)
     if kind == "still":
         path = export_still(options, output, dataset=dataset)
     elif kind == "html":
@@ -202,13 +210,15 @@ def export_render(options: RenderOptions) -> Path:
 
         path = write_preview_html(options, output, dataset=dataset)
     else:
-        with tempfile.TemporaryDirectory(prefix="voxgraph-frames-") as tmp:
-            frames = Path(tmp)
+        with ExitStack() as stack:
+            frames = options.frames_dir or stack.enter_context(
+                tempfile.TemporaryDirectory(prefix="voxgraph-frames-")
+            )
             write_frames(options, frames, dataset=dataset)
             if kind == "gif":
-                path = encode_gif(frames, output, options.fps)
+                path = encode_gif(Path(frames), output, options.fps)
             else:
-                path = encode_mp4(frames, output, options.fps, audio=options.audio)
+                path = encode_mp4(Path(frames), output, options.fps, audio=options.audio)
     if options.export_srt:
         write_srt(output.with_suffix(".srt"), dataset, options)
     return path
