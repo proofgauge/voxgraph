@@ -95,3 +95,11 @@ python scripts/build_visuals.py
 ## License
 
 MIT © proofgauge
+
+## Replacing an existing export
+
+For PNG, GIF and MP4 output, choose a regular file in a writable directory with enough room for a new copy. The exporter prepares the replacement beside the destination. It only replaces the previous file after a successful write and a nonempty result. Symlinks and directory destinations are rejected for these file outputs. A nonempty file can still contain invalid media.
+
+Temporary silent videos live inside the staging directory. An unrelated sibling with a .silent.mp4 suffix can coexist with the output. External subtitle and frame files are separate.
+
+Covered entry points include `encode_mp4`, `encode_gif`, `save_png`. Run `python -m pytest -q tests/test_output_commit.py` to exercise interrupted and successful writes.

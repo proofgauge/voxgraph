@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from voxgraph._output import staged_output
 from voxgraph.data import Dataset
 from voxgraph.options import RenderOptions, load_options_dataset, output_kind
 from voxgraph.render import render_sequence, render_still
@@ -55,89 +56,91 @@ def encode_mp4(
     fps: int,
     audio: str | None = None,
 ) -> Path:
-    output.parent.mkdir(parents=True, exist_ok=True)
-    ffmpeg = ffmpeg_bin()
-    pattern = str(frames_dir / "frame_%05d.png")
-    silent = output if not audio else output.with_suffix(".silent.mp4")
-    cmd = [
-        ffmpeg,
-        "-y",
-        "-framerate",
-        str(fps),
-        "-i",
-        pattern,
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-crf",
-        "18",
-        "-preset",
-        "medium",
-        "-movflags",
-        "+faststart",
-        str(silent),
-    ]
-    _run(cmd)
-    if audio:
-        audio_path = Path(audio)
-        if not audio_path.exists():
-            raise ExportError(f"Audio file not found: {audio_path}")
-        mux = [
+    final = Path(output)
+    with staged_output(final) as output:
+        ffmpeg = ffmpeg_bin()
+        pattern = str(frames_dir / "frame_%05d.png")
+        silent = output if not audio else output.with_suffix(".silent.mp4")
+        cmd = [
             ffmpeg,
             "-y",
+            "-framerate",
+            str(fps),
             "-i",
-            str(silent),
-            "-i",
-            str(audio_path),
+            pattern,
             "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-shortest",
-            str(output),
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "18",
+            "-preset",
+            "medium",
+            "-movflags",
+            "+faststart",
+            str(silent),
         ]
-        _run(mux)
-        if silent != output and silent.exists():
-            silent.unlink()
-    return output
+        _run(cmd)
+        if audio:
+            audio_path = Path(audio)
+            if not audio_path.exists():
+                raise ExportError(f"Audio file not found: {audio_path}")
+            mux = [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(silent),
+                "-i",
+                str(audio_path),
+                "-c:v",
+                "copy",
+                "-c:a",
+                "aac",
+                "-shortest",
+                str(output),
+            ]
+            _run(mux)
+            if silent != output and silent.exists():
+                silent.unlink()
+        return final
 
 
 def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
-    output.parent.mkdir(parents=True, exist_ok=True)
-    ffmpeg = ffmpeg_bin()
-    pattern = str(frames_dir / "frame_%05d.png")
-    with tempfile.TemporaryDirectory(prefix="voxgraph-gif-") as tmp:
-        palette = Path(tmp) / "palette.png"
-        _run(
-            [
-                ffmpeg,
-                "-y",
-                "-framerate",
-                str(fps),
-                "-i",
-                pattern,
-                "-vf",
-                "palettegen=stats_mode=diff:max_colors=192",
-                str(palette),
-            ]
-        )
-        _run(
-            [
-                ffmpeg,
-                "-y",
-                "-framerate",
-                str(fps),
-                "-i",
-                pattern,
-                "-i",
-                str(palette),
-                "-lavfi",
-                "paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
-                str(output),
-            ]
-        )
-    return output
+    final = Path(output)
+    with staged_output(final) as output:
+        ffmpeg = ffmpeg_bin()
+        pattern = str(frames_dir / "frame_%05d.png")
+        with tempfile.TemporaryDirectory(prefix="voxgraph-gif-") as tmp:
+            palette = Path(tmp) / "palette.png"
+            _run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-framerate",
+                    str(fps),
+                    "-i",
+                    pattern,
+                    "-vf",
+                    "palettegen=stats_mode=diff:max_colors=192",
+                    str(palette),
+                ]
+            )
+            _run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-framerate",
+                    str(fps),
+                    "-i",
+                    pattern,
+                    "-i",
+                    str(palette),
+                    "-lavfi",
+                    "paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
+                    str(output),
+                ]
+            )
+        return final
 
 
 def export_still(options: RenderOptions, output: Path, dataset: Dataset | None = None) -> Path:
@@ -173,7 +176,7 @@ def export_render(options: RenderOptions) -> Path:
 
 
 def save_png(image: Image.Image, path: str | Path) -> Path:
-    out = Path(path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    image.save(out, format="PNG", optimize=True)
-    return out
+    final = Path(path)
+    with staged_output(final) as out:
+        image.save(out, format="PNG", optimize=True)
+        return final
