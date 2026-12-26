@@ -126,3 +126,16 @@ existing frames are silently deleted. A normal failure restores earlier files.
 During the final file-by-file update, avoid other readers and writers.
 If a power loss leaves `.voxgraph-writing`, preserve its `previous` subfolder
 for recovery and render again in an empty directory.
+
+### Checking Studio menus
+
+To test the native menu colors, form labels and preview at eight window widths,
+start Studio on loopback and pass its printed URL to the test. Run this from
+the repository root with Node.js, Playwright and its Chromium browser installed
+for testing.
+
+```sh
+node tests/check-studio.cjs http://127.0.0.1:8000/
+```
+
+Set `STUDIO_BROWSER` to `webkit` or `firefox` to use that Playwright browser.
