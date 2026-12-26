@@ -45,9 +45,36 @@ def write_frames(
     written: list[Path] = []
     for index, _year, image in render_sequence(options, dataset=dataset):
         path = out_dir / f"frame_{index:05d}.png"
-        image.save(path, format="PNG")
+        with staged_output(path) as staged:
+            image.save(staged, format="PNG")
         written.append(path)
     return written
+
+
+def _sequence(directory: Path, fps: int) -> tuple[str, int]:
+    """Reject gaps and mixed frame sizes before FFmpeg silently truncates the clip."""
+    if fps <= 0:
+        raise ExportError("Frame rate must be positive")
+    dimensions = None
+    paths = list(directory.glob("frame_*.png"))
+    if not paths:
+        raise ExportError(f"No frames in {directory}")
+    for index in range(len(paths)):
+        path = directory / f"frame_{index:05d}.png"
+        if not path.is_file():
+            raise ExportError(f"Missing frame {path}")
+        try:
+            with Image.open(path) as frame:
+                if frame.format != "PNG":
+                    raise ExportError(f"Expected a PNG frame at {path}")
+                if dimensions is None:
+                    dimensions = frame.size
+                if frame.size != dimensions:
+                    raise ExportError(f"Expected {dimensions} pixels at {path}, found {frame.size}")
+                frame.verify()
+        except (OSError, SyntaxError) as exc:
+            raise ExportError(f"Invalid frame {path}") from exc
+    return str(directory / "frame_%05d.png"), len(paths)
 
 
 def encode_mp4(
@@ -59,11 +86,12 @@ def encode_mp4(
     final = Path(output)
     with staged_output(final) as output:
         ffmpeg = ffmpeg_bin()
-        pattern = str(frames_dir / "frame_%05d.png")
+        pattern, frame_count = _sequence(frames_dir, fps)
         silent = output if not audio else output.with_suffix(".silent.mp4")
         cmd = [
             ffmpeg,
             "-y",
+            "-xerror",
             "-framerate",
             str(fps),
             "-i",
@@ -83,7 +111,7 @@ def encode_mp4(
         _run(cmd)
         if audio:
             audio_path = Path(audio)
-            if not audio_path.exists():
+            if not audio_path.is_file():
                 raise ExportError(f"Audio file not found: {audio_path}")
             mux = [
                 ffmpeg,
@@ -92,11 +120,20 @@ def encode_mp4(
                 str(silent),
                 "-i",
                 str(audio_path),
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-af",
+                "apad",
+                "-movflags",
+                "+faststart",
                 "-c:v",
                 "copy",
                 "-c:a",
                 "aac",
-                "-shortest",
+                "-t",
+                f"{frame_count / fps:.9f}",
                 str(output),
             ]
             _run(mux)
@@ -109,13 +146,14 @@ def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
     final = Path(output)
     with staged_output(final) as output:
         ffmpeg = ffmpeg_bin()
-        pattern = str(frames_dir / "frame_%05d.png")
+        pattern, _ = _sequence(frames_dir, fps)
         with tempfile.TemporaryDirectory(prefix="voxgraph-gif-") as tmp:
             palette = Path(tmp) / "palette.png"
             _run(
                 [
                     ffmpeg,
                     "-y",
+                    "-xerror",
                     "-framerate",
                     str(fps),
                     "-i",
@@ -129,6 +167,7 @@ def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
                 [
                     ffmpeg,
                     "-y",
+                    "-xerror",
                     "-framerate",
                     str(fps),
                     "-i",
@@ -145,8 +184,8 @@ def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
 
 def export_still(options: RenderOptions, output: Path, dataset: Dataset | None = None) -> Path:
     image = render_still(options, dataset=dataset)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    image.save(output)
+    with staged_output(output) as staged:
+        image.save(staged)
     return output
 
 

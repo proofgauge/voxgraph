@@ -103,3 +103,13 @@ For PNG, GIF and MP4 output, choose a regular file in a writable directory with 
 Temporary silent videos live inside the staging directory. An unrelated sibling with a .silent.mp4 suffix can coexist with the output. External subtitle and frame files are separate.
 
 Covered entry points include `encode_mp4`, `encode_gif`, `save_png`. Run `python -m pytest -q tests/test_output_commit.py` to exercise interrupted and successful writes.
+
+## Reusing frame directories
+
+Use a separate folder for each cut. MP4 and GIF export check that the numbered
+PNGs start at `frame_00000.png`, have no gaps and use one frame size.
+The last numbered frame defines the end of the sequence.
+A project change that leaves the same filenames and sizes cannot be detected.
+Regenerate those frames in a fresh directory. Files are replaced individually.
+For MP4, a short audio track is padded with silence. The video controls the
+duration and the first audio stream is used even if the audio file has cover art.
