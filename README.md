@@ -95,3 +95,98 @@ python scripts/build_visuals.py
 ## License
 
 MIT © proofgauge
+
+## Replacing an existing export
+
+Choose regular files in writable directories with enough room for the new
+outputs. Keep the dataset, configuration and optional audio separate from
+the primary output, its sibling `.srt` and the numbered frame sequence.
+The exporter rejects output symlinks, directories and aliases of the
+inputs, including hard links. Give `preview-html` an `.html` or `.htm` filename.
+
+The CLI and `export_render` prepare all requested files before publishing
+them. A rejected audio decode, failed encode or incomplete subtitle write
+leaves the previous set in place. If a final rename fails, the exporter
+attempts to restore the earlier files. Check any reported recovery path
+before retrying. Renames happen one file at a time. Avoid concurrent
+writers, and keep separate backups for power loss or forced termination.
+
+Temporary silent videos stay in the staging directory. An unrelated sibling
+with a `.silent.mp4` suffix can coexist with the output. The standalone
+`encode_mp4`, `encode_gif`, `save_png`, `write_srt` and `write_preview_html`
+functions protect their own destinations. A nonempty file can still contain
+invalid media.
+
+## Checking frame and subtitle timing
+
+Save this synthetic dataset as `fields.json`.
+
+```json
+{
+  "title": "Field counts",
+  "series": {
+    "Arcs": {"0": 10, "100": 40},
+    "Lines": {"0": 20, "100": 30}
+  }
+}
+```
+
+```sh
+voxgraph --data fields.json --width 640 --height 360 --grain 0 \
+  --fps 30 --duration 0.2 --frames-dir frames --export-srt -o fields.mp4
+voxgraph preview-html --data fields.json -o fields.html
+```
+
+The movie and the folder should contain six frames. The subtitles in
+`fields.srt` should cover the full 200 ms. The final timestamp follows the
+rounded frame count, including for very short clips. A change of displayed
+year, leading series or era starts a cue. Even a one-frame cue is retained.
+For readable captions, lengthen fast-moving charts before your final export.
+
+GIF timing uses the nearest 10 ms at each frame boundary and supports up to
+100 fps. A player may impose a longer minimum delay. SRT supports up to
+1000 fps. With PNG or HTML output, `--frames-dir` and `--export-srt` refer to
+the matching animation timeline.
+
+With FFmpeg, libx264 and ffprobe installed, run the filesystem and timing
+checks from the repository root.
+
+```sh
+python -m pytest tests/test_render_publication.py tests/test_caption_clock.py
+```
+
+## Reusing frame directories
+
+Use a separate folder for each cut. MP4 and GIF export check that the numbered
+PNGs start at `frame_00000.png`, have no gaps and use one frame size.
+The last numbered frame defines the end of the sequence.
+When you request both a movie and a PNG folder, VoxGraph renders once.
+The encoder consumes those exact frames. The standalone encode functions
+only receive an image directory and cannot infer the intended data set.
+For MP4, a short audio track is padded with silence. The video controls the
+duration and the first audio stream is used even if the audio file has cover art.
+
+Starting with this version, keep `.voxgraph-frames.json` with the sequence.
+It records checksums for the numbered PNGs. Replacing a frame with an
+unrelated image of the same size or losing the last frame stops export.
+Older and hand-made folders without the manifest retain structural checks only.
+
+A render stages the full PNG sequence before publishing it. Allow space for
+the previous and new sequences. A shorter cut needs a fresh directory so no
+existing frames are silently deleted. A normal failure restores earlier files.
+During the final file-by-file update, avoid other readers and writers.
+If a power loss leaves `.voxgraph-writing`, preserve its `previous` subfolder
+for recovery and render again in an empty directory.
+
+### Checking Studio menus
+
+To test the native menu colors, form labels and preview at eight window widths,
+start Studio on loopback and pass its printed URL to the test. Run this from
+the repository root with Node.js, Playwright and its Chromium browser installed
+for testing.
+
+```sh
+node tests/check-studio.cjs http://127.0.0.1:8000/
+```
+
+Set `STUDIO_BROWSER` to `webkit` or `firefox` to use that Playwright browser.

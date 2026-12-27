@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from voxgraph._output import check_paths, write_text_output
 from voxgraph.data import Dataset
 from voxgraph.options import RenderOptions, load_options_dataset, resolve_grain
 from voxgraph.themes import get_theme
@@ -43,6 +44,8 @@ def write_preview_html(
     output: str | Path,
     dataset: Dataset | None = None,
 ) -> Path:
+    path = Path(output)
+    check_paths(path, options=options)
     data = dataset or load_options_dataset(options)
     theme = get_theme(options.theme)
     payload = {
@@ -66,10 +69,7 @@ def write_preview_html(
         "grain": resolve_grain(options),
     }
     html = HTML_TEMPLATE.replace("__PAYLOAD__", json.dumps(payload))
-    path = Path(output)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(html, encoding="utf-8")
-    return path
+    return write_text_output(path, html)
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>

@@ -151,4 +151,9 @@ def year_at_progress(dataset: Dataset, progress: float) -> float:
 
 
 def frame_count(duration: float, fps: int) -> int:
-    return max(1, int(round(float(duration) * int(fps))))
+    if isinstance(fps, bool) or not isinstance(fps, int) or fps < 1:
+        raise ValueError("Frame rate must be a positive integer")
+    frames = float(duration) * fps
+    if not math.isfinite(frames) or frames <= 0:
+        raise ValueError("Duration must be finite and positive")
+    return max(1, round(frames))
