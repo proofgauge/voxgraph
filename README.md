@@ -98,11 +98,62 @@ MIT © proofgauge
 
 ## Replacing an existing export
 
-For PNG, GIF and MP4 output, choose a regular file in a writable directory with enough room for a new copy. The exporter prepares the replacement beside the destination. It only replaces the previous file after a successful write and a nonempty result. Symlinks and directory destinations are rejected for these file outputs. A nonempty file can still contain invalid media.
+Choose regular files in writable directories with enough room for the new
+outputs. Keep the dataset, configuration and optional audio separate from
+the primary output, its sibling `.srt` and the numbered frame sequence.
+The exporter rejects output symlinks, directories and aliases of the
+inputs, including hard links. Give `preview-html` an `.html` or `.htm` filename.
 
-Temporary silent videos live inside the staging directory. An unrelated sibling with a .silent.mp4 suffix can coexist with the output. External subtitle and frame files are separate.
+The CLI and `export_render` prepare all requested files before publishing
+them. A rejected audio decode, failed encode or incomplete subtitle write
+leaves the previous set in place. If a final rename fails, the exporter
+attempts to restore the earlier files. Check any reported recovery path
+before retrying. Renames happen one file at a time. Avoid concurrent
+writers, and keep separate backups for power loss or forced termination.
 
-Covered entry points include `encode_mp4`, `encode_gif`, `save_png`. Run `python -m pytest -q tests/test_output_commit.py` to exercise interrupted and successful writes.
+Temporary silent videos stay in the staging directory. An unrelated sibling
+with a `.silent.mp4` suffix can coexist with the output. The standalone
+`encode_mp4`, `encode_gif`, `save_png`, `write_srt` and `write_preview_html`
+functions protect their own destinations. A nonempty file can still contain
+invalid media.
+
+## Checking frame and subtitle timing
+
+Save this synthetic dataset as `fields.json`.
+
+```json
+{
+  "title": "Field counts",
+  "series": {
+    "Arcs": {"0": 10, "100": 40},
+    "Lines": {"0": 20, "100": 30}
+  }
+}
+```
+
+```sh
+voxgraph --data fields.json --width 640 --height 360 --grain 0 \
+  --fps 30 --duration 0.2 --frames-dir frames --export-srt -o fields.mp4
+voxgraph preview-html --data fields.json -o fields.html
+```
+
+The movie and the folder should contain six frames. The subtitles in
+`fields.srt` should cover the full 200 ms. The final timestamp follows the
+rounded frame count, including for very short clips. A change of displayed
+year, leading series or era starts a cue. Even a one-frame cue is retained.
+For readable captions, lengthen fast-moving charts before your final export.
+
+GIF timing uses the nearest 10 ms at each frame boundary and supports up to
+100 fps. A player may impose a longer minimum delay. SRT supports up to
+1000 fps. With PNG or HTML output, `--frames-dir` and `--export-srt` refer to
+the matching animation timeline.
+
+With FFmpeg, libx264 and ffprobe installed, run the filesystem and timing
+checks from the repository root.
+
+```sh
+python -m pytest tests/test_render_publication.py tests/test_caption_clock.py
+```
 
 ## Reusing frame directories
 

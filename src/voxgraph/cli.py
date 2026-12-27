@@ -9,8 +9,7 @@ from pathlib import Path
 from voxgraph import __version__
 from voxgraph.config import load_config, merge_config
 from voxgraph.data import DatasetError
-from voxgraph.export import ExportError, export_render, export_still
-from voxgraph.html_preview import write_preview_html
+from voxgraph.export import ExportError, export_render
 from voxgraph.modes import MODES
 from voxgraph.options import RenderOptions, cli_command, validate_options
 from voxgraph.presets import PRESET_IDS, list_presets
@@ -137,21 +136,25 @@ def main(argv: list[str] | None = None) -> int:
             serve_studio(host=ns.host, port=ns.port, open_browser=not ns.no_open)
             return 0
         options = validate_options(_namespace_to_options(ns))
-        if ns.command == "preview-html":
-            if not options.output or options.output == "voxgraph.mp4":
-                options.output = "voxgraph-preview.html"
-            path = write_preview_html(options, options.output)
-            print(path)
-            return 0
-        if options.output and Path(options.output).suffix.lower() == ".png":
-            path = export_still(options, Path(options.output))
-            print(path)
-            return 0
+        if ns.command == "preview-html" and Path(options.output).suffix.lower() not in {
+            ".html",
+            ".htm",
+        }:
+            raise ValueError("Choose an .html or .htm file for the preview.")
         path = export_render(options)
         print(path)
-        print(cli_command(options), file=sys.stderr)
+        if ns.command != "preview-html" and Path(options.output).suffix.lower() != ".png":
+            print(cli_command(options), file=sys.stderr)
         return 0
-    except (DatasetError, ExportError, ValueError, KeyError, FileNotFoundError) as exc:
+    except (
+        DatasetError,
+        ExportError,
+        ValueError,
+        KeyError,
+        OSError,
+        TypeError,
+        OverflowError,
+    ) as exc:
         print(f"voxgraph: {exc}", file=sys.stderr)
         return 2
 

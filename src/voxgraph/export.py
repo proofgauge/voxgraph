@@ -10,8 +10,14 @@ from pathlib import Path
 
 from PIL import Image
 
-from voxgraph._output import staged_output
-from voxgraph._sequence import ExportError, frame_paths, staged_frames, verify_receipt
+from voxgraph._output import check_paths, gif_tick, staged_output
+from voxgraph._sequence import (
+    ExportError,
+    frame_paths,
+    staged_frames,
+    staged_render,
+    verify_receipt,
+)
 from voxgraph.data import Dataset
 from voxgraph.interpolate import frame_count
 from voxgraph.options import RenderOptions, load_options_dataset, output_kind
@@ -34,24 +40,32 @@ def _run(cmd: list[str]) -> None:
         raise ExportError(f"FFmpeg failed ({proc.returncode}):\n{tail}")
 
 
+def _render_frames(options: RenderOptions, files: list[Path], dataset: Dataset | None) -> None:
+    dimensions = None
+    count = 0
+    for index, _year, image in render_sequence(options, dataset=dataset):
+        if index != count or count >= len(files):
+            raise ExportError(f"Unexpected frame index {index}")
+        if dimensions is None:
+            dimensions = image.size
+        if image.size != dimensions:
+            raise ExportError(f"Frame {index} changed size")
+        image.save(files[index], format="PNG")
+        count += 1
+    if count != len(files):
+        raise ExportError(f"Expected {len(files)} frames, rendered {count}")
+
+
 def write_frames(
     options: RenderOptions,
     frames_dir: str | Path,
     dataset: Dataset | None = None,
 ) -> list[Path]:
     out_dir = Path(frames_dir)
+    check_paths(options=options, frames_dir=out_dir)
     count = frame_count(options.duration, options.fps)
     with staged_frames(out_dir, count) as files:
-        rendered = render_sequence(options, dataset=dataset)
-        dimensions = None
-        for number, (index, _year, image) in enumerate(rendered):
-            if index != number or number >= count:
-                raise ExportError(f"Unexpected frame index {index}")
-            if dimensions is None:
-                dimensions = image.size
-            if image.size != dimensions:
-                raise ExportError(f"Frame {index} changed size")
-            image.save(files[number], format="PNG")
+        _render_frames(options, files, dataset)
     return frame_paths(out_dir, count)
 
 
@@ -89,6 +103,9 @@ def encode_mp4(
     audio: str | None = None,
 ) -> Path:
     final = Path(output)
+    check_paths(final, audio=audio, frames_dir=frames_dir)
+    if audio and not Path(audio).is_file():
+        raise ExportError(f"Audio file not found: {audio}")
     with staged_output(final) as output:
         ffmpeg = ffmpeg_bin()
         pattern, frame_count = _sequence(frames_dir, fps)
@@ -115,16 +132,14 @@ def encode_mp4(
         ]
         _run(cmd)
         if audio:
-            audio_path = Path(audio)
-            if not audio_path.is_file():
-                raise ExportError(f"Audio file not found: {audio_path}")
             mux = [
                 ffmpeg,
                 "-y",
+                "-xerror",
                 "-i",
                 str(silent),
                 "-i",
-                str(audio_path),
+                str(audio),
                 "-map",
                 "0:v:0",
                 "-map",
@@ -149,9 +164,16 @@ def encode_mp4(
 
 def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
     final = Path(output)
+    check_paths(final, frames_dir=frames_dir)
+    if not 1 <= fps <= 100:
+        raise ExportError("GIF frame rate must be between 1 and 100 fps")
     with staged_output(final) as output:
         ffmpeg = ffmpeg_bin()
-        pattern, _ = _sequence(frames_dir, fps)
+        pattern, count = _sequence(frames_dir, fps)
+        # GIF timestamps are rounded to centiseconds. Specify the remaining
+        # interval so FFmpeg does not repeat the previous delay at the end.
+        last_tick = gif_tick(count - 1, fps)
+        end_tick = gif_tick(count, fps)
         with tempfile.TemporaryDirectory(prefix="voxgraph-gif-") as tmp:
             palette = Path(tmp) / "palette.png"
             _run(
@@ -181,6 +203,8 @@ def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
                     str(palette),
                     "-lavfi",
                     "paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
+                    "-final_delay",
+                    str(end_tick - last_tick),
                     str(output),
                 ]
             )
@@ -188,6 +212,7 @@ def encode_gif(frames_dir: Path, output: Path, fps: int) -> Path:
 
 
 def export_still(options: RenderOptions, output: Path, dataset: Dataset | None = None) -> Path:
+    check_paths(output, options=options)
     image = render_still(options, dataset=dataset)
     with staged_output(output) as staged:
         image.save(staged)
@@ -195,33 +220,46 @@ def export_still(options: RenderOptions, output: Path, dataset: Dataset | None =
 
 
 def export_render(options: RenderOptions) -> Path:
-    dataset = load_options_dataset(options)
+    """Render once and publish the main file, captions and retained frames together."""
     output = Path(options.output)
     kind = output_kind(output)
-    if options.frames_dir and kind in ("still", "html"):
-        directory = Path(options.frames_dir)
-        if output.parent.resolve() == directory.resolve() and output.match("frame_*.png"):
-            raise ExportError("Choose a still output outside the numbered frame sequence.")
-        write_frames(options, directory, dataset=dataset)
-    if kind == "still":
-        path = export_still(options, output, dataset=dataset)
-    elif kind == "html":
-        from voxgraph.html_preview import write_preview_html
-
-        path = write_preview_html(options, output, dataset=dataset)
-    else:
-        with ExitStack() as stack:
-            frames = options.frames_dir or stack.enter_context(
-                tempfile.TemporaryDirectory(prefix="voxgraph-frames-")
-            )
-            write_frames(options, frames, dataset=dataset)
-            if kind == "gif":
-                path = encode_gif(Path(frames), output, options.fps)
-            else:
-                path = encode_mp4(Path(frames), output, options.fps, audio=options.audio)
+    targets = [output]
     if options.export_srt:
-        write_srt(output.with_suffix(".srt"), dataset, options)
-    return path
+        targets.append(output.with_suffix(".srt"))
+    directory = Path(options.frames_dir) if options.frames_dir else None
+    check_paths(*targets, options=options, frames_dir=directory)
+    if kind == "mp4" and options.audio and not Path(options.audio).is_file():
+        raise ExportError(f"Audio file not found: {options.audio}")
+    if kind == "gif" and options.fps > 100:
+        raise ExportError("GIF frame rate must be between 1 and 100 fps")
+    count = frame_count(options.duration, options.fps)
+    if kind in ("gif", "mp4"):
+        ffmpeg_bin()
+    dataset = load_options_dataset(options)
+    with staged_render(targets, directory, count) as (outputs, frames), ExitStack() as stack:
+        if options.export_srt:
+            write_srt(outputs[1], dataset, options)
+
+        if frames:
+            _render_frames(options, frames, dataset)
+        if kind == "still":
+            export_still(options, outputs[0], dataset=dataset)
+        elif kind == "html":
+            from voxgraph.html_preview import write_preview_html
+
+            write_preview_html(options, outputs[0], dataset=dataset)
+        else:
+            if frames:
+                source = frames[0].parent
+            else:
+                tmp = stack.enter_context(tempfile.TemporaryDirectory(prefix="voxgraph-frames-"))
+                source = Path(tmp)
+                write_frames(options, source, dataset=dataset)
+            if kind == "gif":
+                encode_gif(source, outputs[0], options.fps)
+            else:
+                encode_mp4(source, outputs[0], options.fps, audio=options.audio)
+    return output
 
 
 def save_png(image: Image.Image, path: str | Path) -> Path:
